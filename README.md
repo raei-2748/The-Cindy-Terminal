@@ -7,8 +7,8 @@ Open `index.html` in any browser. It is one offline file, so no install or inter
 ## Screens
 
 1. **Overview** has three starting questions, the headline findings and the 2026-27 top 10.
-2. **Council** opens a council with a breadcrumb, an LGA code and a rank band. A metadata strip shows the national rank on a scale, the state rank, last season's rank and the change. Below it are a map (state or Australia), the council's track record in held-out tests and the councils ranked just above and below it in the same state.
-3. **Screener** lists all 540 councils with preset lists (watch list, all, rose 50+ places, lost homes in 2025-26). You can filter by state and name, sort any column and export the rows as CSV. The CSV header carries the frozen list's SHA-256.
+2. **Council** opens a council with a breadcrumb, an LGA code and a rank band. A metadata strip shows the national rank on a scale, the state rank, last season's rank and the change. Below it are a map with a Table tab (state or Australia), a Notes block with a suggested citation, the council's track record in held-out tests and the councils ranked just above and below it in the same state.
+3. **Screener** lists all 540 councils with preset lists (watch list, all, rose 50+ places, lost homes in 2025-26). You can filter by state and name, switch between Overview and Track record columns, sort any column and export the rows as CSV. The CSV header carries the frozen list's SHA-256.
 4. **Project planner** takes a mitigation project, its two-year costs, the grant and the council budget. It shows the council cash needed if the grant is approved and if it falls through, year by year. Inputs are saved in the browser.
 5. **Decision brief** builds a printable four-part brief from the plan. Print it or save it as PDF.
 6. **Method** shows the held-out test table, the limits and the 23 facts the model reads.
@@ -35,8 +35,8 @@ A rank compares councils with each other. The terminal never turns a rank into a
 
 ## Design references
 
-The layout follows interface patterns studied on public pages. No code, assets or branding were copied.
+The interface was reverse-engineered from three public pages with REA (reverse-engineer-anything), using its browser captures of each page's structure and accessibility tree. Only patterns were reused. No code, assets, text or branding were copied.
 
-- TradingView stock screener: preset filter pills, dense sortable table with right-aligned numbers, red and green change values.
-- FRED series page (St. Louis Fed): breadcrumb, title with a code chip and a metadata strip with dividers.
-- Our World in Data grapher: map card with a legend, and a side list of related entries.
+- TradingView stock screener: preset lists, filter row with Reset, column-set tabs over a dense sortable table.
+- FRED series page (St. Louis Fed): breadcrumb, title with a code chip, a latest-value line, and a Notes block with source, units, frequency and suggested citation.
+- Our World in Data grapher: Map / Table tabs on the chart card, data source and note lines under it, and a "What you should know about this data" section.
