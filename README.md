@@ -10,7 +10,7 @@ Open `index.html` in any browser. It is one offline file, so no install or inter
 2. **Council** opens a council with a breadcrumb, an LGA code and a rank band. A metadata strip shows the national rank on a scale, the state rank, last season's rank and the change. Below it are a map with a Table tab (state or Australia), a Notes block with a suggested citation, the council's track record in held-out tests and the councils ranked just above and below it in the same state.
 3. **Screener** lists all 540 councils with preset lists (watch list, all, rose 50+ places, lost homes in 2025-26). You can filter by state and name, switch between Overview and Track record columns, sort any column and export the rows as CSV. The CSV header carries the frozen list's SHA-256.
 4. **Project planner** takes a mitigation project, its two-year costs, the grant and the council budget. It shows the council cash needed if the grant is approved and if it falls through, year by year. Inputs are saved in the browser.
-5. **Decision brief** builds a printable four-part brief from the plan. Print it or save it as PDF.
+5. **Reports** prints either a council risk profile (summary, benchmark, track record, nearby councils, limits) or a project decision brief from the plan. Print it or save it as PDF.
 6. **Method** shows the held-out test table, the limits and the 23 facts the model reads.
 
 Press `/` to search councils or jump to a screen.
@@ -37,6 +37,9 @@ A rank compares councils with each other. The terminal never turns a rank into a
 
 The interface was reverse-engineered from three public pages with REA (reverse-engineer-anything), using its browser captures of each page's structure and accessibility tree. Only patterns were reused. No code, assets, text or branding were copied.
 
+- FEMA Resilience Analysis and Planning Tool: start points by role; share and print as first-class actions.
+- .id community profiles (Australian councils): a plain-English headline sentence over each page, an Area vs Benchmark bar, tables with area, benchmark and difference columns, a source line under every table, and report downloads. Cindy's council page now has a "How it compares" card against the rest of the state, all Australia, the watch list or any single council.
+- Australian Disaster Resilience Index: generate a report for a chosen area.
 - TradingView stock screener: preset lists, filter row with Reset, column-set tabs over a dense sortable table.
 - FRED series page (St. Louis Fed): breadcrumb, title with a code chip, a latest-value line, and a Notes block with source, units, frequency and suggested citation.
 - Our World in Data grapher: Map / Table tabs on the chart card, data source and note lines under it, and a "What you should know about this data" section.
