@@ -231,6 +231,34 @@ footer .gap{flex:1}
 .eyebrow{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:22px 0 8px}
 .eyebrow+.asks{margin-top:0}
 .rtype{display:flex;gap:6px;flex-wrap:wrap}.rctl{display:flex;gap:8px;flex-wrap:wrap}
+/* ---------- institutional skin: square, ruled, serif headings (statistics-agency look) ---------- */
+:root{--bg:#f6f6f4;--sunken:#f6f6f4;--line:#d6d8dc;--line-2:#e6e7ea;--blue:#1f4fbf;--blue-d:#173c91;--blue-t:#eef2fa;
+ --serif:"Iowan Old Style","Charter","Source Serif Pro",Georgia,"Times New Roman",serif}
+:focus-visible{border-radius:0}
+h1,h2,.mine h3,.doc h1{font-family:var(--serif);letter-spacing:0}
+h1{font-weight:600}h2{font-size:16.5px;font-weight:600}
+.card{border-radius:0;border-top:2px solid var(--text)}
+.card-h{padding:11px 16px 9px}
+.src::before{width:3px;height:11px;border-radius:0}
+.btn{border-radius:2px;background:var(--nav);border-color:var(--nav)}
+.btn:hover{background:var(--nav-2);border-color:var(--nav-2)}
+.btn.ghost{border-color:var(--line)}
+.pill{border-radius:2px;height:30px}.pill[aria-pressed=true]{background:var(--nav);border-color:var(--nav)}
+.sel{border-radius:2px}.inp,.amount{border-radius:2px}
+.band{border-radius:0;padding:2px 8px}
+.opts{border-radius:2px;box-shadow:0 6px 18px rgba(11,26,43,.16)}.opts li{border-radius:0}
+.cmd input{border-radius:2px}.cmd kbd{border-radius:2px}
+.logo b{font-family:var(--serif);font-size:18px;letter-spacing:.01em;font-weight:600}
+.listinfo i{display:none}
+.hero{padding:24px 28px 26px}.hero h1{font-size:30px;max-width:none}
+.dateline{font-size:12.5px;color:var(--muted);margin:0 0 6px}
+.eyebrow{text-transform:none;letter-spacing:0;font-size:13px;color:var(--text);font-weight:600;margin:22px 0 0}
+.asks{gap:0;border-top:1px solid var(--line);margin-top:8px}
+.ask{background:none;border:0;border-bottom:1px solid var(--line-2);border-radius:0;padding:12px 2px}
+.ask:hover{background:none;border-color:var(--line-2)}.ask:hover>div{color:var(--blue)}
+.ask svg{color:#9aa0aa}
+.doc{border-radius:0}.note{border-radius:0}
+.mine .big{font-family:var(--serif)}
 @media(max-width:1000px){
  .start,.cgrid,.sgrid,.pgrid,.mgrid{grid-template-columns:minmax(0,1fr)}
  .strip{grid-template-columns:1fr 1fr}.strip>div{border-bottom:1px solid var(--line-2)}
@@ -257,8 +285,7 @@ footer .gap{flex:1}
 <body>
 <header class="bar">
  <a class="logo" href="#home" data-goto="home" aria-label="Cindy Terminal overview">
-  <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="22" rx="5" fill="#d92d20"/><path d="M6 15.5h10M6 11.5h7M6 7.5h4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
-  <b>CINDY</b><span>Bushfire funding terminal</span>
+  <b>Cindy</b><span>Bushfire funding terminal</span>
  </a>
  <div class="cmd" role="search">
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -284,9 +311,10 @@ footer .gap{flex:1}
  <div class="start">
   <div class="card">
    <div class="hero">
-    <h1>Know where your council stands. Fund the work that matters.</h1>
-    <p class="sub">Look up any of 540 councils before the fire season, see what changed since last year, compare with your neighbours, and test how a mitigation project gets paid for if a grant falls through.</p>
-    <p class="eyebrow">Start with your role</p>
+    <p class="dateline">Updated 2 November 2026 · Next update before the 2027-28 season</p>
+    <h1>Bushfire season 2026-27</h1>
+    <p class="sub">Pre-season bushfire risk for all 540 Australian councils, with a planner for funding mitigation work. Find your council, see what changed since last year, and compare it with its neighbours.</p>
+    <p class="eyebrow">Start here</p>
     <div class="asks">
      <button class="ask" data-go="find"><div>Emergency management officer<br><span>Where does my council rank this season, and how does it compare?</span></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
      <button class="ask" data-go="watch"><div>State or regional analyst<br><span>Screen the 2026-27 watch list by state, rank and change</span></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
