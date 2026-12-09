@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cindy Terminal</title>
+<meta name="description" content="Pre-season bushfire risk rankings for all Australian councils (CINDER v2), with a grant-scenario planner and a printable decision brief.">
+<style>
+:root{
+ --bg:#f3f4f6;--surface:#fff;--sunken:#f8f9fb;--line:#e0e3eb;--line-2:#eef0f4;
+ --text:#131722;--text-2:#4a4f5c;--muted:#6a6f7c;
+ --nav:#0b1a2b;--nav-2:#14283d;--nav-line:#25405a;--nav-text:#c7d2de;
+ --blue:#2962ff;--blue-d:#1e4bd8;--blue-t:#eef3ff;
+ --up:#d92d20;--down:#067647;
+ --r1:#912018;--r2:#d92d20;--r3:#f97066;--r4:#fecdca;--r5:#eceff3;
+ --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+ --mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+::selection{background:#cddbff}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
+button,input,select,textarea{font:inherit;color:inherit}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+*{scrollbar-width:thin;scrollbar-color:#c3c8d2 transparent}
+
+/* ---------- app bar ---------- */
+.bar{background:var(--nav);color:#fff;height:52px;display:flex;align-items:center;gap:20px;padding:0 20px;position:sticky;top:0;z-index:30}
+.logo{display:flex;align-items:center;gap:10px;white-space:nowrap;color:#fff}
+.logo:hover{text-decoration:none}
+.logo svg{display:block}
+.logo b{font-size:15px;letter-spacing:.14em;font-weight:700}
+.logo span{font-size:12px;color:var(--nav-text);border-left:1px solid var(--nav-line);padding-left:10px}
+.cmd{position:relative;flex:0 1 460px;margin-left:12px}
+.cmd svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:#8ea2b7}
+.cmd input{width:100%;height:34px;background:var(--nav-2);border:1px solid var(--nav-line);border-radius:6px;color:#fff;padding:0 40px 0 34px}
+.cmd input::placeholder{color:#8ea2b7}
+.cmd input:focus{outline:none;border-color:#5b8cff;background:#0f2236}
+.cmd kbd{position:absolute;right:8px;top:50%;transform:translateY(-50%);font:11px var(--mono);color:#8ea2b7;border:1px solid var(--nav-line);border-radius:4px;padding:1px 6px}
+.opts{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(16,24,40,.14);margin:0;padding:4px;list-style:none;max-height:380px;overflow:auto}
+.opts li{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:5px;cursor:pointer}
+.opts li small{color:var(--muted)}
+.opts li[aria-selected=true]{background:var(--blue-t)}
+.opts .grp{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;padding:8px 10px 4px;cursor:default}
+.listinfo{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--nav-text);white-space:nowrap}
+.listinfo i{width:7px;height:7px;border-radius:50%;background:#32d583;display:inline-block}
+.listinfo b{color:#fff;font-weight:600}
+
+/* ---------- section nav ---------- */
+.nav{background:var(--surface);border-bottom:1px solid var(--line);display:flex;gap:4px;padding:0 20px;overflow-x:auto;position:sticky;top:52px;z-index:20}
+.nav button{background:none;border:0;padding:12px 12px 11px;cursor:pointer;color:var(--text-2);font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
+.nav button:hover{color:var(--text)}
+.nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--text);font-weight:600}
+
+main{max-width:1320px;margin:0 auto;padding:20px 20px 32px}
+h1{font-size:24px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0}
+h2{font-size:15px;font-weight:600;margin:0}
+h3{font-size:13px;font-weight:600;margin:0 0 6px}
+p{margin:0 0 8px}
+.sub{color:var(--text-2);max-width:72ch;margin-top:6px}
+.muted{color:var(--muted)}.small{font-size:12.5px}
+
+/* ---------- building blocks ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line-2)}
+.card-b{padding:16px}
+.src{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;letter-spacing:.01em}
+.src::before{content:"";width:8px;height:8px;border-radius:2px}
+.s-res::before{background:#d92d20}.s-in::before{background:var(--blue)}.s-calc::before{background:#98a2b3}.s-demo::before{background:#f79009}
+.s-demo{color:#b54708}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:#fff;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--blue-d);border-color:var(--blue-d);text-decoration:none}
+.btn.ghost{background:var(--surface);color:var(--text);border-color:#cfd4dc}
+.btn.ghost:hover{background:var(--sunken)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.pill{height:32px;padding:0 13px;border-radius:16px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:500;white-space:nowrap}
+.pill:hover{border-color:#b9bfca}
+.pill[aria-pressed=true]{background:var(--text);border-color:var(--text);color:#fff}
+.sel{height:32px;border:1px solid var(--line);border-radius:16px;background-color:var(--surface);padding:0 30px 0 13px;font-weight:500;appearance:none;background-image:linear-gradient(45deg,transparent 50%,#6a6f7c 50%),linear-gradient(135deg,#6a6f7c 50%,transparent 50%);background-position:calc(100% - 15px) 14px,calc(100% - 10px) 14px;background-size:5px 5px;background-repeat:no-repeat;cursor:pointer}
+.chg-up{color:var(--up)}.chg-down{color:var(--down)}
+.band{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12.5px;padding:3px 9px;border-radius:4px}
+.band i{width:8px;height:8px;border-radius:2px}
+.b1{background:#fef3f2;color:#912018}.b1 i{background:var(--r1)}
+.b2{background:#fef3f2;color:#b42318}.b2 i{background:var(--r2)}
+.b3{background:#fff6f5;color:#b42318}.b3 i{background:var(--r3)}
+.b4{background:#f5f6f8;color:#4a4f5c}.b4 i{background:var(--r4)}
+.b5{background:#f5f6f8;color:#4a4f5c}.b5 i{background:#cfd4dc}
+
+table{width:100%;border-collapse:collapse}
+th,td{padding:0 12px;height:40px;text-align:right;border-bottom:1px solid var(--line-2);white-space:nowrap}
+th:first-child,td:first-child{padding-left:16px}th:last-child,td:last-child{padding-right:16px}
+thead th{height:38px;font-size:12px;font-weight:600;color:var(--muted);background:var(--surface);border-bottom:1px solid var(--line)}
+.l{text-align:left}
+
+/* ---------- overview ---------- */
+.start{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:20px;align-items:start}
+.hero{padding:28px}
+.hero h1{font-size:28px;max-width:22ch}
+.asks{display:grid;gap:8px;margin-top:22px}
+.ask{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;text-align:left;background:var(--sunken);border:1px solid var(--line);border-radius:8px;padding:14px 16px;cursor:pointer;font-weight:600}
+.ask:hover{border-color:var(--blue);background:var(--blue-t)}
+.ask span{font-weight:400;color:var(--muted);font-size:12.5px}
+.ask svg{flex:none;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line-2)}
+.kpi{padding:16px;border-right:1px solid var(--line-2)}.kpi:last-child{border-right:0}
+.kpi .v{font-size:26px;font-weight:600;letter-spacing:-.02em}
+.kpi p{font-size:12.5px;color:var(--text-2);margin:4px 0 0}
+.mini td{height:36px}
+.mini tbody tr{cursor:pointer}.mini tbody tr:hover{background:var(--sunken)}
+
+/* ---------- council ---------- */
+.crumbs{font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.crumbs a{color:var(--muted)}
+.title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.code{font:12px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px;background:var(--surface)}
+.strip{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr auto;margin:14px 0 0}
+.strip>div{padding:14px 16px;border-right:1px solid var(--line-2)}
+.strip>div:last-child{border-right:0;display:flex;flex-direction:column;gap:8px;justify-content:center}
+.strip dt{font-size:12px;color:var(--muted);margin-bottom:2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.strip dd{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
+.strip dd small{font-size:13px;font-weight:400;color:var(--muted);margin-left:5px;letter-spacing:0}
+.strip .big{font-size:32px}
+.gauge{position:relative;height:6px;border-radius:3px;margin:10px 0 4px;background:linear-gradient(90deg,var(--r1) 0 10%,var(--r2) 10% 25%,var(--r3) 25% 50%,var(--r4) 50% 75%,var(--r5) 75%)}
+.gauge b{position:absolute;top:-5px;width:3px;height:16px;background:var(--text);border-radius:2px;transform:translateX(-1px)}
+.gl{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.cgrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr);gap:16px;margin-top:16px;align-items:start}
+.stack{display:grid;gap:16px}
+.rec td{white-space:normal;height:auto;padding-top:10px;padding-bottom:10px;vertical-align:top}
+.note{font-size:12.5px;color:var(--text-2);background:var(--sunken);border:1px solid var(--line-2);border-radius:8px;padding:10px 14px;margin:0}
+.mapwrap{position:relative;padding:8px}
+.map{width:100%;height:auto;display:block}
+.map path{stroke:#fff;stroke-width:.6;vector-effect:non-scaling-stroke;cursor:pointer}
+.map path.u{fill:#f5f6f8!important;cursor:default}
+.map path:hover{stroke:var(--text);stroke-width:1.2}
+.map path.on{stroke:var(--blue);stroke-width:2.6}
+.map path.off{opacity:.22}
+.tip{position:absolute;pointer-events:none;background:var(--text);color:#fff;font-size:12px;padding:5px 8px;border-radius:4px;white-space:nowrap;transform:translate(-50%,-135%);z-index:5}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);padding:6px 16px 14px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:5px 10px;font-size:12px;cursor:pointer;color:var(--text-2)}
+.seg button[aria-pressed=true]{background:var(--text);color:#fff}
+
+/* ---------- screener ---------- */
+.shead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.presets,.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.presets{margin:16px 0 10px}
+.filters{margin-bottom:14px}
+.find{height:32px;border:1px solid var(--line);border-radius:16px;padding:0 14px;background:var(--surface);min-width:200px}
+.sgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:16px;align-items:start}
+.tbl{max-height:calc(100vh - 290px);min-height:420px;overflow:auto}
+.tbl thead th{position:sticky;top:0;z-index:1}
+.tbl th button{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
+.tbl th[aria-sort] button{color:var(--text)}
+.tbl th[aria-sort=ascending] button::after{content:" ↑"}.tbl th[aria-sort=descending] button::after{content:" ↓"}
+.tbl tbody tr{cursor:pointer}.tbl tbody tr:hover{background:#f6f8fb}
+.tbl .nm{font-weight:600;text-align:left}
+.st{display:inline-block;font-size:11px;font-weight:600;color:var(--text-2);background:#f2f4f7;border-radius:4px;padding:2px 6px}
+.rbar{display:inline-block;width:64px;height:6px;border-radius:3px;background:#f2f4f7;vertical-align:middle;margin-left:10px;position:relative;overflow:hidden}
+.rbar b{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.count{font-size:12.5px;color:var(--muted);padding:10px 16px;border-bottom:1px solid var(--line-2);display:flex;justify-content:space-between;gap:10px}
+
+/* ---------- planner ---------- */
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;align-items:start;margin-top:16px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12.5px;font-weight:600;margin-bottom:5px}
+.inp{width:100%;height:36px;padding:0 10px;border:1px solid #cfd4dc;border-radius:6px;background:var(--surface)}
+textarea.inp{height:64px;padding:8px 10px;resize:vertical}
+.inp:focus,.amount:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(41,98,255,.15)}
+.amt th,.amt td{height:48px}
+.amt tbody th{font-weight:500}
+.amount{width:100%;height:34px;padding:0 10px;text-align:right;border:1px solid #cfd4dc;border-radius:6px;background:var(--surface)}
+.amount:invalid{border-color:var(--up);background:#fef3f2}
+.err{color:var(--up);font-size:12.5px;min-height:18px;margin:0 0 8px}
+.outs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.out{border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.out.bad{border-color:#fda29b;background:#fffbfa}
+.out h3{font-size:12.5px;color:var(--muted);font-weight:600}
+.out .v{font-size:26px;font-weight:600;letter-spacing:-.02em;margin:2px 0 10px}
+.out .v.neg{color:var(--up)}
+.out dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:0;font-size:13px}
+.out dt{color:var(--text-2)}.out dd{margin:0;text-align:right;font-weight:500}
+.say{margin:14px 0 0;font-size:13.5px}
+.neg{color:var(--up);font-weight:600}
+.sched td,.sched th{height:36px}
+.sched tr.sum td{font-weight:600}
+
+/* ---------- brief ---------- */
+.btools{max-width:860px;margin:0 auto 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.doc{max-width:860px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:48px 56px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.doc .dh{display:flex;justify-content:space-between;border-bottom:2px solid var(--text);padding-bottom:10px;margin-bottom:18px;font-size:11.5px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+.doc h1{font-size:26px}
+.doc h2{font-size:14px;margin:26px 0 8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.doc .rec{font-size:18px;font-weight:600;margin:2px 0 6px}
+.doc table th,.doc table td{height:34px}
+.doc th:first-child,.doc td:first-child{padding-left:0}.doc th:last-child,.doc td:last-child{padding-right:0}
+.doc ul{padding-left:18px;margin:0}
+
+/* ---------- method ---------- */
+.mgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.dims{display:grid;grid-template-columns:repeat(4,1fr)}
+.dims>div{padding:14px 16px;border-right:1px solid var(--line-2)}.dims>div:last-child{border-right:0}
+.dims ul{margin:0;padding-left:16px;font-size:13px;color:var(--text-2)}
+.lim li{margin-bottom:6px}
+
+footer{max-width:1320px;margin:0 auto;padding:0 20px 24px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted)}
+footer .gap{flex:1}
+
+@media(max-width:1000px){
+ .start,.cgrid,.sgrid,.pgrid,.mgrid{grid-template-columns:minmax(0,1fr)}
+ .strip{grid-template-columns:1fr 1fr}.strip>div{border-bottom:1px solid var(--line-2)}
+ .dims{grid-template-columns:1fr 1fr}
+}
+@media(max-width:640px){
+ .bar{height:auto;flex-wrap:wrap;padding:10px 14px;gap:10px;position:static}
+ .logo span{display:none}.cmd{flex:1 1 100%;margin:0;order:3}.listinfo{margin-left:auto}
+ .nav{top:0;padding:0 8px}main{padding:14px}
+ .outs,.kpis{grid-template-columns:1fr}.kpi{border-right:0;border-bottom:1px solid var(--line-2)}
+ .doc{padding:24px 18px}.hero{padding:18px}.hero h1{font-size:23px}
+ .tbl{max-height:none}.hide-s{display:none}.rbar{display:none}
+ .strip dd{font-size:17px}.strip .big{font-size:26px}
+ .card,.doc{overflow-x:auto}.dims{grid-template-columns:minmax(0,1fr)}.dims>div{border-right:0;border-bottom:1px solid var(--line-2)}
+ th,td{padding:0 6px;white-space:normal;font-size:13px}th:first-child,td:first-child{padding-left:12px}th:last-child,td:last-child{padding-right:12px}.tbl td{white-space:nowrap}
+}
+@media print{
+ body{background:#fff}.bar,.nav,footer,.btools,main>section:not(#v-brief){display:none!important}
+ main{padding:0;max-width:none}.doc{border:0;box-shadow:none;padding:0;max-width:none}
+}
+@media(prefers-reduced-motion:no-preference){.btn,.pill,.ask,.map path{transition:background-color .15s,border-color .15s,opacity .15s}}
+</style>
+</head>
+<body>
+<header class="bar">
+ <a class="logo" href="#home" data-goto="home" aria-label="Cindy Terminal overview">
+  <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="22" rx="5" fill="#d92d20"/><path d="M6 15.5h10M6 11.5h7M6 7.5h4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+  <b>CINDY</b><span>Bushfire funding terminal</span>
+ </a>
+ <div class="cmd" role="search">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  <label for="q" class="vh">Search councils or go to a section</label>
+  <input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="Search 540 councils" role="combobox" aria-expanded="false" aria-controls="qopts" aria-autocomplete="list">
+  <kbd aria-hidden="true">/</kbd>
+  <ul id="qopts" class="opts" role="listbox" hidden></ul>
+ </div>
+ <div class="listinfo" id="listinfo"></div>
+</header>
+<nav class="nav" role="tablist" aria-label="Sections">
+ <button role="tab" data-v="home">Overview</button>
+ <button role="tab" data-v="council">Council</button>
+ <button role="tab" data-v="watch">Screener</button>
+ <button role="tab" data-v="plan">Project planner</button>
+ <button role="tab" data-v="brief">Decision brief</button>
+ <button role="tab" data-v="method">Method</button>
+</nav>
+
+<main>
+<!-- OVERVIEW -->
+<section id="v-home" role="tabpanel">
+ <div class="start">
+  <div class="card">
+   <div class="hero">
+    <h1>Bushfire risk and funding, council by council.</h1>
+    <p class="sub">CINDER ranks every Australian council by how likely it is to lose homes to bushfire, using public facts known on 1 September. Check a council, screen the list, then test how a project is funded if a grant falls through.</p>
+    <div class="asks">
+     <button class="ask" data-go="find"><div>Where does my council rank this season?<br><span>Search any of 540 councils</span></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+     <button class="ask" data-go="watch"><div>Which councils are on the 2026-27 watch list?<br><span>Screen by state, rank and change</span></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+     <button class="ask" data-go="plan"><div>What happens to our budget if a grant falls through?<br><span>Compare both outcomes, then print a brief</span></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+   </div>
+   <div class="kpis">
+    <div class="kpi"><div class="v">0.85</div><p>Accuracy (AUC) on fire seasons the model never saw. Homes near bushland scored 0.68.</p></div>
+    <div class="kpi"><div class="v">81%</div><p>of homes destroyed in 2025-26 were in the pre-season top tenth. Official maps' top tenth: 56%.</p></div>
+    <div class="kpi"><div class="v">61% / 9%</div><p>The top tenth's share of expected home loss, and its share of traceable preparation funding, 2022-2025.</p></div>
+   </div>
+  </div>
+  <div class="card">
+   <div class="card-h"><h2>Top 10, 2026-27</h2><span class="src s-res">CINDER result</span></div>
+   <table class="mini"><thead><tr><th>#</th><th class="l">Council</th><th>State</th><th>2025-26</th></tr></thead><tbody id="h-top"></tbody></table>
+   <div class="card-b" style="padding:12px 16px"><a href="#watch" data-goto="watch">Open the full screener</a></div>
+  </div>
+ </div>
+</section>
+
+<!-- COUNCIL -->
+<section id="v-council" role="tabpanel" hidden>
+ <div id="c-none" class="card card-b"><h2>No council selected</h2><p class="muted" style="margin:6px 0 0">Search above, or pick one: <a href="#" data-pick="10550">Bega Valley</a> · <a href="#" data-pick="25620">Murrindindi</a> · <a href="#" data-pick="26430">Strathbogie</a> · <a href="#" data-pick="17400">Tenterfield</a></p></div>
+ <div id="c-view" hidden>
+  <div class="crumbs"><a href="#watch" data-goto="watch">Australia</a> › <a href="#" id="c-crumb-st"></a> › <span id="c-crumb"></span></div>
+  <div class="title"><h1 id="c-name"></h1><span class="code" id="c-code"></span><span id="c-band"></span></div>
+  <dl class="card strip">
+   <div><dt>Pre-season rank, 2026-27 <span class="src s-res">CINDER result</span></dt><dd class="big" id="c-rank"></dd><div class="gauge" aria-hidden="true"><b id="c-pin"></b></div><div class="gl"><span>Highest risk</span><span>540th</span></div></div>
+   <div><dt id="c-stl">Rank in state</dt><dd id="c-st"></dd></div>
+   <div><dt>Last season, 2025-26</dt><dd id="c-prev"></dd></div>
+   <div><dt>Change in rank</dt><dd id="c-move"></dd></div>
+   <div><button class="btn" id="c-plan" type="button">Plan a project</button><button class="btn ghost" id="c-peers" type="button">Compare in state</button></div>
+  </dl>
+  <div class="cgrid">
+   <div class="card">
+    <div class="card-h"><h2>Map</h2><div class="seg" role="group" aria-label="Map extent"><button type="button" data-z="state" aria-pressed="true">State</button><button type="button" data-z="all" aria-pressed="false">Australia</button></div></div>
+    <div class="mapwrap"><svg class="map" id="c-map" role="img" aria-label="Councils shaded by 2026-27 CINDER rank band. Selected council outlined in blue."></svg><div class="tip" id="tip" hidden></div></div>
+    <div class="legend" id="legend"></div>
+   </div>
+   <div class="stack">
+    <div class="card">
+     <div class="card-h"><h2>Track record in held-out tests</h2><span class="src s-res">CINDER result</span></div>
+     <table class="rec"><tbody id="c-record"></tbody></table>
+    </div>
+    <div class="card">
+     <div class="card-h"><h2 id="c-nbh">Nearby in the ranking</h2><span class="src s-res">CINDER result</span></div>
+     <table class="mini"><thead><tr><th>Rank</th><th class="l">Council</th><th>State rank</th></tr></thead><tbody id="c-nb"></tbody></table>
+    </div>
+    <p class="note"><b>Reading the rank.</b> A rank compares councils with each other. It is not the chance of a fire and not an estimate of losses or dollars. Made from facts known on 1 September 2026, frozen 2 November 2026.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- SCREENER -->
+<section id="v-watch" role="tabpanel" hidden>
+ <div class="shead"><div><h1>Council screener</h1><p class="sub">All 540 councils ranked by CINDER before the 2026-27 season. Click any row to open the council.</p></div><span class="src s-res">CINDER result</span></div>
+ <div class="presets" id="w-presets" role="group" aria-label="Preset lists">
+  <button class="pill" data-p="top" aria-pressed="true">Watch list (top tenth)</button>
+  <button class="pill" data-p="all" aria-pressed="false">All councils</button>
+  <button class="pill" data-p="rise" aria-pressed="false">Rose 50+ places</button>
+  <button class="pill" data-p="lost" aria-pressed="false">Lost homes in 2025-26</button>
+ </div>
+ <div class="filters">
+  <label class="vh" for="w-state">State</label><select class="sel" id="w-state"></select>
+  <label class="vh" for="w-find">Filter by name</label><input class="find" type="search" id="w-find" placeholder="Filter by name">
+  <span style="flex:1"></span>
+  <button class="btn ghost" id="w-csv" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Export CSV</button>
+ </div>
+ <div class="sgrid">
+  <div class="card">
+   <div class="count"><span id="w-count" aria-live="polite"></span><span class="hide-s">Change: <span class="chg-up">red</span> moved up the list, <span class="chg-down">green</span> moved down</span></div>
+   <div class="tbl"><table id="w-table"><thead><tr>
+    <th class="l" aria-sort="ascending"><button data-k="r">Rank</button></th>
+    <th class="l"><button data-k="name">Council</button></th>
+    <th><button data-k="st">State</button></th>
+    <th class="hide-s"><button data-k="sr">State rank</button></th>
+    <th class="hide-s"><button data-k="p">2025-26</button></th>
+    <th><button data-k="mv">Change</button></th>
+    <th class="hide-s"><button data-k="h">Homes lost 2025-26</button></th>
+   </tr></thead><tbody></tbody></table></div>
+  </div>
+  <div class="card"><div class="card-h"><h2>Shown on map</h2></div><div class="mapwrap"><svg class="map" id="w-map" role="img" aria-label="Map of councils in the table"></svg></div><div class="legend" id="w-legend"></div></div>
+ </div>
+</section>
+
+<!-- PLANNER -->
+<section id="v-plan" role="tabpanel" hidden>
+ <div class="shead"><div><h1>Project planner</h1><p class="sub">Enter a mitigation project and its funding. See the council cash needed if the grant is approved and if it falls through, year by year.</p></div><span class="src s-demo" id="p-demo">Demo example loaded</span></div>
+ <div class="pgrid">
+  <div class="card">
+   <div class="card-h"><h2>Project inputs</h2><span class="src s-in">Your input</span></div>
+   <div class="card-b" style="padding-bottom:2px">
+    <div class="field"><label for="p-council">Council</label><select class="inp" id="p-council"></select></div>
+    <div class="field"><label for="p-name">Project</label><input class="inp" type="text" id="p-name"></div>
+    <div class="field"><label for="p-desc">What it does</label><textarea class="inp" id="p-desc"></textarea></div>
+   </div>
+   <table class="amt"><caption class="vh">Amounts in whole Australian dollars</caption>
+    <thead><tr><th class="l">Whole AUD</th><th id="y0h"></th><th id="y1h"></th></tr></thead>
+    <tbody>
+     <tr><th scope="row" class="l">Project cost</th><td><input class="amount" id="cost0" type="number" min="0" step="1" required></td><td><input class="amount" id="cost1" type="number" min="0" step="1" required></td></tr>
+     <tr><th scope="row" class="l">Grant applied for</th><td><input class="amount" id="grant0" type="number" min="0" step="1" required></td><td><input class="amount" id="grant1" type="number" min="0" step="1" required></td></tr>
+     <tr><th scope="row" class="l">Council budget set aside</th><td><input class="amount" id="budget0" type="number" min="0" step="1" required></td><td><input class="amount" id="budget1" type="number" min="0" step="1" required></td></tr>
+    </tbody>
+   </table>
+   <div class="card-b">
+    <p class="err" id="p-err" role="alert"></p>
+    <div class="field"><label for="p-rec">Recommendation</label><select class="inp" id="p-rec"><option>Seek funding before commitment</option><option>Proceed subject to funding approval</option><option>Proceed with council funds if the grant falls through</option><option>Defer for further evidence</option></select></div>
+    <div class="field"><label for="p-by">Prepared by (optional)</label><input class="inp" type="text" id="p-by" placeholder="Name and role"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" id="p-brief" type="button">Create decision brief</button><button class="btn ghost" id="p-reset" type="button">Reset to demo</button><span class="small muted" id="p-saved" role="status"></span></div>
+    <p class="small muted" style="margin:12px 0 0">Assumes each grant payment arrives in the year it is spent and that unused budget does not carry forward. Installation costs only.</p>
+   </div>
+  </div>
+  <div class="stack">
+   <div class="card">
+    <div class="card-h"><h2>Both grant outcomes</h2><span class="src s-calc">Calculated</span></div>
+    <div class="card-b"><div class="outs" id="p-out"></div><p class="say" id="p-say"></p></div>
+    <div id="p-table"></div>
+   </div>
+   <p class="note" id="p-ctx"></p>
+  </div>
+ </div>
+</section>
+
+<!-- BRIEF -->
+<section id="v-brief" role="tabpanel" hidden>
+ <div class="btools"><span class="small muted">Review, then print or save as PDF.</span><span style="display:flex;gap:8px"><button class="btn ghost" type="button" data-goto="plan">Edit project</button><button class="btn" id="b-print" type="button">Print / Save PDF</button></span></div>
+ <article class="doc" id="b-doc"></article>
+</section>
+
+<!-- METHOD -->
+<section id="v-method" role="tabpanel" hidden>
+ <div class="shead"><div><h1>Method and limits</h1><p class="sub">CINDER is a stacked model. A random forest, a small neural network and a logistic regression each read 23 public facts about every council, and a gradient-boosting model combines them into one risk score. It was always tested on fire seasons it never trained on.</p></div><span class="src s-res">Established finding</span></div>
+ <div class="mgrid">
+  <div class="card">
+   <div class="card-h"><h2>Tests on seasons the model never saw (AUC)</h2></div>
+   <table><thead><tr><th class="l">Test</th><th>CINDER</th><th>Homes near bush</th><th>Past losses</th><th>ADRI</th></tr></thead><tbody>
+    <tr><td class="l">All unseen seasons, within state and season</td><td><b>0.85</b></td><td>0.68</td><td>0.61</td><td>0.52</td></tr>
+    <tr><td class="l">Black Summer 2019-20</td><td><b>0.87</b></td><td>0.59</td><td>0.60</td><td>0.61</td></tr>
+    <tr><td class="l">Black Saturday 2008-09</td><td><b>0.75</b></td><td>0.73</td><td>0.58</td><td>0.51</td></tr>
+    <tr><td class="l">2025-26 (ranked 1 Sep 2025)</td><td><b>0.88</b></td><td>0.77</td><td>0.83</td><td>0.70</td></tr>
+   </tbody></table>
+   <div class="card-b small muted">0.5 is chance. Against state bushfire-prone land maps CINDER scored 0.82 and the maps 0.74. In 2025-26 CINDER and a simple past-losses ranking were close (0.88 and 0.83).</div>
+  </div>
+  <div class="card">
+   <div class="card-h"><h2>What CINDER does not tell you</h2></div>
+   <div class="card-b"><ul class="lim" style="padding-left:18px;margin:0">
+    <li>It ranks councils. It does not forecast how many homes will burn or what losses will cost. Its dollar totals were tested and are not usable as forecasts.</li>
+    <li>It works at council level. It says nothing about a single site, or how much a project would reduce losses.</li>
+    <li>It covers homes destroyed only, not deaths, health, farms, infrastructure or businesses.</li>
+    <li>Vegetation, fire-station and road data are recent snapshots applied to every season.</li>
+    <li>Only about half of bushfire preparation money (A$44m) could be traced to named councils.</li>
+   </ul></div>
+  </div>
+ </div>
+ <div class="card" style="margin-top:16px"><div class="card-h"><h2>The 23 facts CINDER reads, all dated before 1 September</h2></div><div class="dims" id="e-dims"></div></div>
+ <p class="small muted" style="margin-top:14px">Findings: CINDER research report and one-page summary, December 2026. Rankings are copied from locked CINDER v2 result files. The 2026-27 list matches its frozen SHA-256 (<code id="e-sha"></code>), checked when this page was built.</p>
+</section>
+</main>
+
+<footer><span class="src s-res">CINDER result</span><span class="src s-in">Your input</span><span class="src s-calc">Calculated</span><span class="src s-demo">Demo example</span><span class="gap"></span><span>Prototype. Ranks are relative and are not forecasts of losses or dollars.</span></footer>
+
+<script>
+const D=/*__DATA__*/null;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+const money=n=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:0}).format(n);
+const NOW=D.seasons['2026-27'],PREV=D.seasons['2025-26'],N=NOW.n,TOP=NOW.n_watch;
+const STATES=['NSW','VIC','QLD','SA','WA','TAS','NT','ACT'];
+const SNAME={NSW:'New South Wales',VIC:'Victoria',QLD:'Queensland',SA:'South Australia',WA:'Western Australia',TAS:'Tasmania',NT:'Northern Territory',ACT:'Australian Capital Territory'};
+const C={};D.geo.shapes.forEach(s=>{if(!s.uninc)C[s.id]=s});
+const DAM={};D.forward.damaged.forEach(x=>DAM[x.id]=x);
+const ranked=Object.keys(NOW.rank).filter(id=>C[id]).map(id=>{const[r,sr]=NOW.rank[id],p=PREV.rank[id];return{id,name:C[id].name,st:C[id].st,r,sr,p:p?p[0]:null,mv:p?p[0]-r:null,h:DAM[id]?DAM[id].homes:0}});
+const byRank=[...ranked].sort((a,b)=>a.r-b.r);
+const store={get(k,f){try{const v=localStorage.getItem('cindy3.'+k);return v==null?f:JSON.parse(v)}catch{return f}},set(k,v){try{localStorage.setItem('cindy3.'+k,JSON.stringify(v));return true}catch{return false}}};
+let cur=store.get('council',null);if(cur&&!C[cur])cur=null;
+
+/* rank bands: relative position only */
+const BANDS=[[TOP,'Top tenth · watch list','b1','var(--r1)'],[Math.round(N/4),'Top quarter','b2','var(--r2)'],[N/2,'Upper half','b3','var(--r3)'],[Math.round(N*3/4),'Lower half','b4','var(--r4)'],[1e9,'Bottom quarter','b5','var(--r5)']];
+const band=r=>BANDS.find(b=>r<=b[0]);
+const bandTag=r=>{const b=band(r);return '<span class="band '+b[2]+'"><i></i>'+b[1]+'</span>'};
+const legendHTML='<span><i style="background:var(--r1)"></i>Top tenth</span><span><i style="background:var(--r2)"></i>Top quarter</span><span><i style="background:var(--r3)"></i>Upper half</span><span><i style="background:var(--r4)"></i>Lower half</span><span><i style="background:var(--r5);box-shadow:inset 0 0 0 1px #d0d5dd"></i>Bottom quarter</span>';
+$('#legend').innerHTML=legendHTML+'<span><i style="box-shadow:inset 0 0 0 2px var(--blue)"></i>Selected</span>';
+$('#w-legend').innerHTML=legendHTML;
+$('#listinfo').innerHTML='<i></i>List <b>2026-27</b> · facts at 1 Sep 2026 · frozen 2 Nov';
+$('#e-sha').textContent=NOW.sha.slice(0,16)+'…';
+
+/* ---------- maps ---------- */
+const NS='http://www.w3.org/2000/svg';
+function drawMap(svg,onPick){
+ svg.setAttribute('viewBox',`0 0 ${D.geo.w} ${D.geo.h}`);svg.innerHTML='';
+ D.geo.shapes.forEach(s=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',s.d);p.dataset.id=s.id;if(s.uninc||!NOW.rank[s.id])p.classList.add('u');else p.style.fill=band(NOW.rank[s.id][0])[3];svg.appendChild(p)});
+ if(svg.id==='c-map'){
+  const tip=$('#tip'),host=svg.parentElement;
+  svg.addEventListener('mousemove',e=>{const id=e.target.dataset&&e.target.dataset.id;if(!id||!C[id]){tip.hidden=true;return}const b=host.getBoundingClientRect();tip.hidden=false;tip.style.left=(e.clientX-b.left)+'px';tip.style.top=(e.clientY-b.top)+'px';tip.textContent=C[id].name+' · '+ord(NOW.rank[id][0])+' of '+N});
+  svg.addEventListener('mouseleave',()=>tip.hidden=true);
+ }
+ svg.addEventListener('click',e=>{const id=e.target.dataset&&e.target.dataset.id;if(id&&C[id])onPick(id)});
+}
+function mark(svg,fn){$$('#'+svg.id+' path').forEach(p=>{const c=fn(p.dataset.id);p.classList.toggle('on',c==='on');p.classList.toggle('off',c==='off')});const on=svg.querySelector('.on');if(on)svg.appendChild(on)}
+function zoomTo(svg,ids){
+ if(!ids){svg.setAttribute('viewBox',`0 0 ${D.geo.w} ${D.geo.h}`);return}
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+ $$('#'+svg.id+' path').forEach(p=>{if(!ids.has(p.dataset.id))return;const b=p.getBBox();x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height)});
+ const pad=Math.max(x1-x0,y1-y0)*.05+3;svg.setAttribute('viewBox',`${x0-pad} ${y0-pad} ${x1-x0+2*pad} ${y1-y0+2*pad}`);
+}
+const stateSet=st=>new Set(Object.keys(C).filter(k=>C[k].st===st));
+
+/* ---------- overview ---------- */
+$('#h-top').innerHTML=byRank.slice(0,10).map(x=>'<tr data-id="'+x.id+'"><td>'+x.r+'</td><td class="l"><b>'+esc(x.name)+'</b></td><td><span class="st">'+x.st+'</span></td><td>'+(x.p??'n/a')+'</td></tr>').join('');
+$('#h-top').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)openCouncil(tr.dataset.id)};
+
+/* ---------- council ---------- */
+let zState=true;
+function moveHTML(mv){return mv==null?'n/a':mv===0?'No change':'<span class="'+(mv>0?'chg-up':'chg-down')+'">'+(mv>0?'▲ ':'▼ ')+Math.abs(mv)+'</span><small>'+(mv>0?'places up':'places down')+'</small>'}
+function showCouncil(id){
+ cur=id;store.set('council',id);
+ const c=C[id],[r,sr]=NOW.rank[id],p=PREV.rank[id];
+ $('#c-none').hidden=true;$('#c-view').hidden=false;
+ $('#c-name').textContent=c.name;$('#c-code').textContent='LGA '+id;$('#c-crumb').textContent=c.name;
+ const cs=$('#c-crumb-st');cs.textContent=SNAME[c.st];cs.onclick=e=>{e.preventDefault();e.stopPropagation();wState=c.st;$('#w-state').value=c.st;setPreset('all');go('watch')};
+ $('#c-band').innerHTML=bandTag(r);
+ $('#c-rank').innerHTML=ord(r)+'<small>of '+N+'</small>';
+ $('#c-pin').style.left=((r-1)/(N-1)*100)+'%';
+ $('#c-stl').textContent='Rank in '+c.st;$('#c-st').innerHTML=ord(sr)+'<small>of '+NOW.per_state[c.st]+'</small>';
+ $('#c-prev').innerHTML=p?ord(p[0])+'<small>of '+PREV.n+'</small>':'n/a';
+ $('#c-move').innerHTML=moveHTML(p?p[0]-r:null);
+ const rows=[],bs=D.black_summer.rank[id],dm=DAM[id];
+ rows.push(['2025-26 season',dm?'Ranked <b>'+ord(dm.rank)+'</b> of 540 on 1 Sep 2025'+(dm.watch?' (inside the top tenth)':' (outside the top tenth)')+'. <b>'+dm.homes.toLocaleString('en-AU')+'</b> homes destroyed.':p?'Ranked <b>'+ord(p[0])+'</b> of '+PREV.n+'. Not one of the '+D.forward.n_damaged+' councils with recorded home losses that season.':'No record.']);
+ if(bs)rows.push(['Black Summer 2019-20','Ranked <b>'+ord(bs[0])+'</b> of '+D.black_summer.n+' from facts dated 1 Sep 2019, in a season left out of training. '+(bs[1]>0?'<b>'+bs[1].toLocaleString('en-AU')+'</b> homes destroyed.':'No homes recorded destroyed.')]);
+ $('#c-record').innerHTML=rows.map(([k,v])=>'<tr><td class="l" style="width:150px;color:var(--muted)">'+k+'</td><td class="l">'+v+'</td></tr>').join('');
+ const same=byRank.filter(x=>x.st===c.st),i=same.findIndex(x=>x.id===id),nb=same.slice(Math.max(0,i-3),i+4);
+ $('#c-nbh').textContent='Nearby in the ranking, '+c.st;
+ $('#c-nb').innerHTML=nb.map(x=>'<tr data-id="'+x.id+'"'+(x.id===id?' style="background:var(--blue-t)"':'')+'><td>'+x.r+'</td><td class="l">'+(x.id===id?'<b>'+esc(x.name)+'</b>':esc(x.name))+'</td><td>'+x.sr+'</td></tr>').join('');
+ paintCouncilMap();
+}
+function paintCouncilMap(){const m=$('#c-map'),st=C[cur].st;mark(m,x=>x===cur?'on':(zState&&(!C[x]||C[x].st!==st)?'off':''));zoomTo(m,zState?stateSet(st):null);$$('.seg button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.z==='state')===zState)))}
+$$('.seg button').forEach(b=>b.onclick=()=>{zState=b.dataset.z==='state';paintCouncilMap()});
+$('#c-nb').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)showCouncil(tr.dataset.id)};
+$('#c-plan').onclick=()=>{$('#p-council').value=cur;render();go('plan')};
+$('#c-peers').onclick=()=>{wState=C[cur].st;$('#w-state').value=wState;setPreset('all');go('watch')};
+function openCouncil(id){showCouncil(id);go('council')}
+
+/* ---------- screener ---------- */
+let wState='ALL',wPreset='top',wSort={k:'r',dir:1};
+$('#w-state').innerHTML='<option value="ALL">All states</option>'+STATES.map(s=>'<option value="'+s+'">'+SNAME[s]+'</option>').join('');
+function setPreset(p){wPreset=p;$$('#w-presets .pill').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===p)));wSort=p==='rise'?{k:'mv',dir:-1}:p==='lost'?{k:'h',dir:-1}:{k:'r',dir:1}}
+const PRE={top:x=>x.r<=TOP,all:()=>true,rise:x=>x.mv!=null&&x.mv>=50,lost:x=>x.h>0};
+function wRows(){
+ const f=$('#w-find').value.trim().toLowerCase();
+ return ranked.filter(x=>PRE[wPreset](x)&&(wState==='ALL'||x.st===wState)&&(!f||x.name.toLowerCase().includes(f)))
+  .sort((a,b)=>{const k=wSort.k,av=a[k],bv=b[k];if(av==null)return 1;if(bv==null)return -1;return((typeof av==='string'?av.localeCompare(bv):av-bv)*wSort.dir)||a.r-b.r});
+}
+function renderWatch(){
+ const rows=wRows();
+ $('#w-count').textContent=rows.length+' of '+ranked.length+' councils';
+ $('#w-table tbody').innerHTML=rows.map(x=>{const b=band(x.r);return '<tr data-id="'+x.id+'" tabindex="0"><td class="l"><span style="display:inline-block;min-width:26px;text-align:right">'+x.r+'</span><span class="rbar" aria-hidden="true"><b style="width:'+Math.max(4,(1-(x.r-1)/(N-1))*100)+'%;background:'+b[3]+'"></b></span></td><td class="nm">'+esc(x.name)+'</td><td><span class="st">'+x.st+'</span></td><td class="hide-s">'+x.sr+'</td><td class="hide-s">'+(x.p??'n/a')+'</td><td>'+(x.mv==null?'n/a':x.mv===0?'<span class="muted">0</span>':'<span class="'+(x.mv>0?'chg-up':'chg-down')+'">'+(x.mv>0?'+':'−')+Math.abs(x.mv)+'</span>')+'</td><td class="hide-s">'+(x.h?x.h.toLocaleString('en-AU'):'<span class="muted">–</span>')+'</td></tr>'}).join('')||'<tr><td colspan="7" class="l" style="height:64px">No councils match. Choose another preset or state, or clear the name filter.</td></tr>';
+ const shown=new Set(rows.map(x=>x.id));mark($('#w-map'),x=>shown.has(x)?'':'off');
+ zoomTo($('#w-map'),wState==='ALL'?null:stateSet(wState));
+ $$('#w-table th').forEach(th=>{const k=th.querySelector('button').dataset.k;if(k===wSort.k)th.setAttribute('aria-sort',wSort.dir>0?'ascending':'descending');else th.removeAttribute('aria-sort')});
+}
+$('#w-presets').onclick=e=>{const b=e.target.closest('[data-p]');if(b){setPreset(b.dataset.p);renderWatch()}};
+$('#w-state').onchange=e=>{wState=e.target.value;renderWatch()};$('#w-find').oninput=renderWatch;
+$('#w-table thead').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;wSort=wSort.k===k?{k,dir:-wSort.dir}:{k,dir:(k==='mv'||k==='h')?-1:1};renderWatch()};
+const openRow=e=>{const tr=e.target.closest('tr[data-id]');if(tr)openCouncil(tr.dataset.id)};
+$('#w-table tbody').onclick=openRow;$('#w-table tbody').onkeydown=e=>{if(e.key==='Enter')openRow(e)};
+$('#w-csv').onclick=()=>{const rows=wRows(),q=s=>'"'+String(s).replace(/"/g,'""')+'"';const csv=['rank_2026_27,council,state,state_rank_2026_27,rank_2025_26,homes_lost_2025_26',...rows.map(x=>[x.r,q(x.name),x.st,x.sr,x.p??'',x.h].join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['# CINDER v2 pre-season ranking 2026-27, frozen 2 Nov 2026, sha256 '+NOW.sha+'\n'+csv],{type:'text/csv'}));a.download='cinder_screener_2026-27.csv';a.click()};
+
+/* ---------- planner ---------- */
+const YEARS=['2026-27','2027-28'];$('#y0h').textContent=YEARS[0];$('#y1h').textContent=YEARS[1];
+const DEMO={council:'10550',name:'Community hall ember protection',desc:'Illustrative proposal to retrofit vents and seal ember entry points at a community hall over two financial years.',cost0:150000,cost1:90000,grant0:80000,grant1:20000,budget0:70000,budget1:70000,rec:'Seek funding before commitment',by:''};
+const AMT=['cost0','cost1','grant0','grant1','budget0','budget1'];
+const pc=$('#p-council');pc.innerHTML=[...ranked].sort((a,b)=>a.name.localeCompare(b.name)).map(x=>'<option value="'+x.id+'">'+esc(x.name)+' ('+x.st+')</option>').join('');
+function loadPlan(p){pc.value=p.council;$('#p-name').value=p.name;$('#p-desc').value=p.desc;AMT.forEach(k=>$('#'+k).value=p[k]);$('#p-rec').value=p.rec;$('#p-by').value=p.by||''}
+function readPlan(){const p={council:pc.value,name:$('#p-name').value,desc:$('#p-desc').value,rec:$('#p-rec').value,by:$('#p-by').value};AMT.forEach(k=>p[k]=$('#'+k).value===''?'':Number($('#'+k).value));return p}
+const isDemo=p=>['council','name','desc',...AMT].every(k=>String(p[k])===String(DEMO[k]));
+const sum=a=>a[0]+a[1];
+function calc(p){const cost=[p.cost0,p.cost1],grant=[p.grant0,p.grant1],budget=[p.budget0,p.budget1];const one=got=>{const g=got?grant:[0,0],need=cost.map((c,i)=>c-g[i]),gap=need.map((n,i)=>Math.max(0,n-budget[i]));return{g,need,gap,needT:sum(need),gapT:sum(gap),peak:Math.max(...need)}};return{cost,grant,budget,yes:one(true),no:one(false)}}
+function validate(){
+ AMT.forEach(k=>$('#'+k).setCustomValidity(''));
+ [0,1].forEach(i=>{const g=$('#grant'+i),c=$('#cost'+i);if(g.value!==''&&c.value!==''&&+g.value>+c.value)g.setCustomValidity('The grant applied for in '+YEARS[i]+' is more than the project cost. Lower the grant or raise the cost.')});
+ const bad=AMT.map(k=>$('#'+k)).find(el=>!el.checkValidity());let msg='';
+ if(bad)msg=bad.validationMessage.includes('project cost')?bad.validationMessage:bad.closest('tr').querySelector('th').textContent+', '+YEARS[bad.id.endsWith('0')?0:1]+': enter a whole dollar amount of 0 or more.';
+ $('#p-err').textContent=msg;$('#p-brief').disabled=!!msg;return!msg;
+}
+function render(){
+ const p=readPlan();$('#p-saved').textContent=store.set('plan',p)?'Saved in this browser':'';
+ $('#p-demo').hidden=!isDemo(p);
+ const c=C[p.council],r=NOW.rank[p.council][0];
+ $('#p-ctx').innerHTML='<span class="src s-res">CINDER result</span>&nbsp; '+esc(c.name)+' is ranked <b>'+ord(r)+' of '+N+'</b> for 2026-27 ('+band(r)[1].toLowerCase()+'). This places the council among others. It does not estimate the losses this project would avoid.';
+ if(!validate()){$('#p-out').innerHTML='';$('#p-say').textContent='';$('#p-table').innerHTML='';return}
+ const s=calc(p);
+ const card=(t,o)=>'<div class="out'+(o.gapT>0?' bad':'')+'"><h3>'+t+'</h3><div class="v'+(o.gapT>0?' neg':'')+'">'+(o.gapT>0?money(o.gapT)+' short':'Fully funded')+'</div><dl><dt>Grant received</dt><dd>'+money(sum(o.g))+'</dd><dt>Council cash needed</dt><dd>'+money(o.needT)+'</dd><dt>Largest single year</dt><dd>'+money(o.peak)+'</dd><dt>Not covered by budget</dt><dd'+(o.gapT>0?' class="neg"':'')+'>'+money(o.gapT)+'</dd></dl></div>';
+ $('#p-out').innerHTML=card('If the grant is approved',s.yes)+card('If the grant falls through',s.no);
+ $('#p-say').innerHTML=s.no.gapT===0?'The council budget covers the whole project even without the grant.':'If the grant falls through, council must find another <b>'+money(sum(s.grant))+'</b>. With the budget set aside, <span class="neg">'+money(s.no.gapT)+'</span> is unfunded ('+YEARS.map((y,i)=>money(s.no.gap[i])+' in '+y).join(', ')+').'+(s.yes.gapT>0?' Even with the grant, '+money(s.yes.gapT)+' is unfunded.':'');
+ $('#p-table').innerHTML=schedule(s);
+}
+function schedule(s){
+ const rows=[['Project cost',s.cost],['Council budget set aside',s.budget],['Grant, if approved',s.yes.g],['Council cash, if approved',s.yes.need],['Council cash, if it falls through',s.no.need],['Shortfall, if it falls through',s.no.gap,1]];
+ return '<table class="sched"><caption class="vh">Year by year</caption><thead><tr><th class="l">Year by year</th>'+YEARS.map(y=>'<th>'+y+'</th>').join('')+'<th>Total</th></tr></thead><tbody>'+rows.map(([k,a,b])=>'<tr'+(b?' class="sum"':'')+'><td class="l">'+k+'</td>'+a.map(n=>'<td'+(b&&n>0?' class="neg"':'')+'>'+money(n)+'</td>').join('')+'<td'+(b&&sum(a)>0?' class="neg"':'')+'>'+money(sum(a))+'</td></tr>').join('')+'</tbody></table>';
+}
+['p-name','p-desc','p-rec','p-by',...AMT].forEach(k=>$('#'+k).addEventListener('input',render));pc.addEventListener('change',render);
+$('#p-reset').onclick=()=>{loadPlan(DEMO);render()};
+$('#p-brief').onclick=()=>go('brief');
+
+/* ---------- brief ---------- */
+function syncBrief(){
+ const p=readPlan();
+ if(!validate()){$('#b-doc').innerHTML='<p>The project has an input error. <a href="#" data-goto="plan">Go back to the planner</a> to fix it.</p>';return}
+ const s=calc(p),c=C[p.council],r=NOW.rank[p.council],bs=D.black_summer.rank[p.council],demo=isDemo(p);
+ const date=new Date().toLocaleDateString('en-AU',{dateStyle:'long'});
+ $('#b-doc').innerHTML='<div class="dh"><span>Cindy Terminal · Decision brief</span><span>'+esc(date)+'</span></div>'+
+ '<h1>'+esc(p.name||'Untitled project')+'</h1><p class="muted">'+esc(c.name)+', '+SNAME[c.st]+(p.by?' · Prepared by '+esc(p.by):'')+'</p>'+
+ (demo?'<p class="note"><span class="src s-demo">Demo example</span>&nbsp; All project costs and grant amounts are illustrative, not a real council proposal.</p>':'')+
+ '<h2>1. Recommendation <span class="src s-in">Your input</span></h2><p class="rec">'+esc(p.rec)+'</p>'+(p.desc?'<p>'+esc(p.desc)+'</p>':'')+
+ '<h2>2. Funding under both grant outcomes <span class="src s-calc">Calculated</span></h2><p>Project cost '+money(sum(s.cost))+'. Grant applied for '+money(sum(s.grant))+'. Council budget set aside '+money(sum(s.budget))+'.</p>'+
+ '<table><thead><tr><th class="l">Outcome</th><th>Grant received</th><th>Council cash</th><th>Largest year</th><th>Unfunded</th></tr></thead><tbody>'+[['Grant approved',s.yes],['Grant falls through',s.no]].map(([k,o])=>'<tr><td class="l">'+k+'</td><td>'+money(sum(o.g))+'</td><td>'+money(o.needT)+'</td><td>'+money(o.peak)+'</td><td'+(o.gapT>0?' class="neg"':'')+'>'+money(o.gapT)+'</td></tr>').join('')+'</tbody></table>'+
+ '<p style="margin-top:12px">'+$('#p-say').innerHTML+'</p>'+schedule(s)+
+ '<h2>3. Council risk context <span class="src s-res">CINDER result</span></h2><p>Before the 2026-27 season, CINDER v2 ranked '+esc(c.name)+' <b>'+ord(r[0])+' of '+N+'</b> Australian councils and '+ord(r[1])+' of '+NOW.per_state[c.st]+' in '+c.st+' ('+band(r[0])[1].toLowerCase()+'). The watch list is the top '+TOP+'.'+(bs?' In the held-out Black Summer test, from facts dated 1 September 2019, it ranked '+ord(bs[0])+' of '+D.black_summer.n+(bs[1]>0?'; '+bs[1].toLocaleString('en-AU')+' homes were destroyed there that season.':'.'):'')+'</p><p class="small muted">List made from facts known on 1 September 2026, frozen 2 November 2026, SHA-256 '+NOW.sha.slice(0,16)+'…</p>'+
+ '<h2>4. What this brief does not say</h2><ul class="small"><li>The CINDER rank compares councils. It is not a probability of fire and not an estimate of losses or dollars.</li><li>No estimate is made of the losses this project would avoid. Confirm costs, funding and site suitability before commitment.</li><li>The schedule assumes each grant payment arrives in the year it is spent and that unused budget does not carry forward.</li></ul>';
+}
+$('#b-print').onclick=()=>window.print();
+
+/* ---------- method ---------- */
+$('#e-dims').innerHTML=D.facts.map(f=>'<div><h3>'+esc(f.dim)+'</h3><ul>'+f.items.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul></div>').join('');
+
+/* ---------- navigation ---------- */
+const VIEWS=['home','council','watch','plan','brief','method'];
+function go(v){
+ VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
+ $$('.nav button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===v)));
+ if(v==='watch')renderWatch();
+ if(v==='brief')syncBrief();
+ if(v==='council'&&cur)requestAnimationFrame(()=>showCouncil(cur));
+ try{history.replaceState(null,'','#'+v)}catch{}
+ window.scrollTo(0,0);
+}
+$$('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g){e.preventDefault();go(g.dataset.goto);return}const pk=e.target.closest('[data-pick]');if(pk){e.preventDefault();openCouncil(pk.dataset.pick)}});
+$$('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go;g==='find'?$('#q').focus():go(g)});
+
+/* ---------- search ---------- */
+const CMDS=[['Screener','watch','All councils'],['Project planner','plan','Grant outcomes'],['Decision brief','brief','Print or save'],['Method','method','Tests and limits']];
+const q=$('#q'),ol=$('#qopts');let opts=[],ai=-1;
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g,'');
+function search(){
+ const t=norm(q.value.trim());if(!t){close();return}
+ const hits=ranked.filter(x=>norm(x.name).includes(t)).sort((a,b)=>(norm(b.name).startsWith(t)-norm(a.name).startsWith(t))||a.r-b.r).slice(0,8);
+ const cm=CMDS.filter(c=>norm(c[0]).includes(t));
+ opts=[...hits.map(x=>({k:'c',id:x.id,l:x.name+' · '+x.st,s:ord(x.r)+' of '+N})),...cm.map(c=>({k:'v',id:c[1],l:c[0],s:c[2]}))];ai=opts.length?0:-1;
+ ol.innerHTML=opts.length?(hits.length?'<li class="grp" role="presentation">Councils</li>':'')+opts.map((o,i)=>(o.k==='v'&&i===hits.length?'<li class="grp" role="presentation">Go to</li>':'')+'<li role="option" id="o'+i+'" data-i="'+i+'" aria-selected="'+(i===ai)+'"><span>'+esc(o.l)+'</span><small>'+esc(o.s)+'</small></li>').join(''):'<li class="grp" role="presentation">No match for “'+esc(q.value)+'”</li>';
+ ol.hidden=false;q.setAttribute('aria-expanded','true');q.setAttribute('aria-activedescendant',ai>=0?'o'+ai:'');
+}
+function close(){ol.hidden=true;q.setAttribute('aria-expanded','false');ai=-1}
+function pick(i){const o=opts[i];if(!o)return;close();q.value='';q.blur();o.k==='c'?openCouncil(o.id):go(o.id)}
+q.addEventListener('input',search);q.addEventListener('focus',()=>q.value&&search());
+q.addEventListener('keydown',e=>{
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!opts.length)return;e.preventDefault();ai=(ai+(e.key==='ArrowDown'?1:-1)+opts.length)%opts.length;$$('#qopts [role=option]').forEach(li=>li.setAttribute('aria-selected',String(+li.dataset.i===ai)));q.setAttribute('aria-activedescendant','o'+ai);$('#o'+ai).scrollIntoView({block:'nearest'})}
+ else if(e.key==='Enter'){e.preventDefault();pick(ai)}else if(e.key==='Escape'){close();q.blur()}
+});
+ol.addEventListener('mousedown',e=>{const li=e.target.closest('[data-i]');if(li){e.preventDefault();pick(+li.dataset.i)}});
+q.addEventListener('blur',()=>setTimeout(close,120));
+document.addEventListener('keydown',e=>{const t=(e.target.tagName||'').toLowerCase();if(['input','textarea','select'].includes(t)||e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='/'){e.preventDefault();q.focus()}});
+
+/* ---------- start ---------- */
+drawMap($('#c-map'),id=>showCouncil(id));
+drawMap($('#w-map'),id=>openCouncil(id));
+loadPlan(Object.assign({},DEMO,store.get('plan',{})));if(!C[pc.value])loadPlan(DEMO);
+render();
+const h=(location.hash||'').slice(1);
+go(VIEWS.includes(h)?h:'home');
+</script>
+</body>
+</html>
